@@ -50,6 +50,31 @@
   <div class="container">
     <h2>KIS BUS</h2>
     <p>HỆ THỐNG QUÉT MÃ QR HỌC SINH</p>
+    <div style="text-align:left; margin-top:20px;">
+
+  <label><b>CHỌN XE BUÝT</b></label>
+  <select id="busSelect" style="width:100%; padding:12px; margin:8px 0 16px;">
+    <option value="">Đang tải danh sách xe...</option>
+  </select>
+
+  <p><b>NGƯỜI PHỤ TRÁCH</b></p>
+  <div id="attendantName" style="padding:12px; background:#f0f4f8; border-radius:8px;">
+    Chưa chọn xe
+  </div>
+
+  <p><b>CHỌN BUỔI</b></p>
+  <select id="sessionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
+    <option value="MORNING">BUỔI SÁNG</option>
+    <option value="AFTERNOON">BUỔI CHIỀU</option>
+  </select>
+
+  <p><b>THAO TÁC</b></p>
+  <select id="actionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
+    <option value="BOARD">LÊN XE</option>
+    <option value="ALIGHT">XUỐNG XE</option>
+  </select>
+
+</div>
 
     <div id="reader"></div>
 
@@ -66,6 +91,37 @@
 
   <script>
     let scanner = null;
+    const API_URL = "https://script.google.com/macros/s/AKfycbyLCiGKtFjyf2OjNsKmGwbdvkB8HFfORnIdw-GBIXgVq7yVcE2184fSb-AVOua2u4lvAQ/exec";
+
+function loadBusAttendants() {
+  const callbackName = "handleBusAttendants";
+
+  window[callbackName] = function(data) {
+    const select = document.getElementById("busSelect");
+    select.innerHTML = '<option value="">-- Chọn xe --</option>';
+
+    data.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.bus;
+      option.textContent = item.bus + " – " + item.attendantName;
+      option.dataset.attendantId = item.attendantId;
+      option.dataset.attendantName = item.attendantName;
+      select.appendChild(option);
+    });
+  };
+
+  const script = document.createElement("script");
+  script.src = API_URL + "?action=getBusAttendants&callback=" + callbackName;
+  document.body.appendChild(script);
+}
+
+document.getElementById("busSelect").addEventListener("change", function() {
+  const selected = this.options[this.selectedIndex];
+  document.getElementById("attendantName").textContent =
+    selected.dataset.attendantName || "Chưa chọn xe";
+});
+
+loadBusAttendants();
 
   const API_URL = "https://script.google.com/a/macros/kshcm.net/s/AKfycbyLCiGKtFjyf2OjNsKmGwbdvkB8HFfORnIdw-GBIXgVq7yVcE2184fSb-AVOua2u4lvAQ/exec";
 
