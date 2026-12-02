@@ -67,6 +67,35 @@
   <script>
     let scanner = null;
 
+  const API_URL = "https://script.google.com/a/macros/kshcm.net/s/AKfycbxREJFEVhZ0ENE3ZnsN8n_3GnMQHEbiP3_QMlHGtjKKx_sgY-rARxHDrCPj73h51mUduQ/exec";
+
+function lookupStudent(token) {
+  const callbackName = "handleQRLookup";
+
+  window[callbackName] = function(data) {
+    if (data.success) {
+      result.textContent =
+        "HỌC SINH: " + data.student.name +
+        "\nLỚP: " + data.student.grade + " - " + data.student.className +
+        "\nXE: " + data.student.bus +
+        "\nTUYẾN: " + data.student.route +
+        "\nĐIỂM ĐÓN: " + data.student.stop;
+    } else {
+      result.textContent = data.message;
+    }
+  };
+
+  const script = document.createElement("script");
+  script.src = API_URL +
+    "?action=lookup&token=" + encodeURIComponent(token) +
+    "&callback=" + callbackName;
+
+  script.onerror = function() {
+    result.textContent = "Không thể kết nối hệ thống. Vui lòng thử lại.";
+  };
+
+  document.body.appendChild(script);
+}
     async function startScanner() {
       const result = document.getElementById("result");
 
@@ -82,9 +111,10 @@
             qrbox: { width: 250, height: 250 }
           },
           async (decodedText) => {
-            result.textContent = "Đã quét được mã: " + decodedText;
-            await stopScanner();
-          }
+  result.textContent = "Đang tìm thông tin học sinh...";
+  await stopScanner();
+  lookupStudent(decodedText);
+}
         );
 
         document.getElementById("startBtn").hidden = true;
