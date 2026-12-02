@@ -70,6 +70,7 @@
   const API_URL = "https://script.google.com/a/macros/kshcm.net/s/AKfycbyLCiGKtFjyf2OjNsKmGwbdvkB8HFfORnIdw-GBIXgVq7yVcE2184fSb-AVOua2u4lvAQ/exec";
 
 function lookupStudent(token) {
+  const result = document.getElementById("result");
   const callbackName = "handleQRLookup";
 
   window[callbackName] = function(data) {
@@ -86,6 +87,7 @@ function lookupStudent(token) {
   };
 
   const script = document.createElement("script");
+
   script.src = API_URL +
     "?action=lookup&token=" + encodeURIComponent(token) +
     "&callback=" + callbackName;
