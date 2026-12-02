@@ -92,11 +92,17 @@ function lookupStudent(token) {
     "?action=lookup&token=" + encodeURIComponent(token) +
     "&callback=" + callbackName;
 
-  script.onerror = function() {
-    result.textContent = "Không thể kết nối hệ thống. Vui lòng thử lại.";
-  };
+  script.onload = function() {
+  if (result.textContent === "Đang tìm thông tin học sinh...") {
+    result.textContent = "Đã tải phản hồi nhưng chưa nhận được dữ liệu học sinh.";
+  }
+};
 
-  document.body.appendChild(script);
+script.onerror = function() {
+  result.textContent = "Không tải được dữ liệu từ Apps Script.";
+};
+
+document.body.appendChild(script);
 }
     async function startScanner() {
       const result = document.getElementById("result");
