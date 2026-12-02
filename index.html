@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KIS BUS - Quét QR</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f5f8;
+      margin: 0;
+      padding: 20px;
+      color: #263238;
+    }
+    .container {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      padding: 24px;
+      border-radius: 16px;
+      text-align: center;
+    }
+    h2 { color: #1769aa; }
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 16px;
+      border: 0;
+      border-radius: 9px;
+      background: #1769aa;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    #reader {
+      width: 100%;
+      margin-top: 20px;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f0f4f8;
+      border-radius: 9px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>KIS BUS</h2>
+    <p>HỆ THỐNG QUÉT MÃ QR HỌC SINH</p>
+
+    <div id="reader"></div>
+
+    <button id="startBtn" onclick="startScanner()">
+      MỞ CAMERA QUÉT QR
+    </button>
+
+    <button id="stopBtn" onclick="stopScanner()" hidden>
+      ĐÓNG CAMERA
+    </button>
+
+    <div id="result">Vui lòng nhấn MỞ CAMERA để bắt đầu.</div>
+  </div>
+
+  <script>
+    let scanner = null;
+
+    async function startScanner() {
+      const result = document.getElementById("result");
+
+      try {
+        result.textContent = "Đang mở camera...";
+
+        scanner = new Html5Qrcode("reader");
+
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 }
+          },
+          async (decodedText) => {
+            result.textContent = "Đã quét được mã: " + decodedText;
+            await stopScanner();
+          }
+        );
+
+        document.getElementById("startBtn").hidden = true;
+        document.getElementById("stopBtn").hidden = false;
+        result.textContent = "Camera đang hoạt động. Hãy đưa mã QR vào khung hình.";
+
+      } catch (error) {
+        result.textContent = "Không mở được camera: " + error;
+      }
+    }
+
+    async function stopScanner() {
+      if (scanner && scanner.isScanning) {
+        await scanner.stop();
+        scanner.clear();
+      }
+
+      document.getElementById("startBtn").hidden = false;
+      document.getElementById("stopBtn").hidden = true;
+    }
+  </script>
+</body>
+</html>
