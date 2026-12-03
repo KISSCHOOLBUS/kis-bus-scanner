@@ -53,40 +53,46 @@
     <div style="text-align:left; margin-top:20px;">
 
   <label><b>CHỌN XE BUÝT</b></label>
-  <select id="busSelect" style="width:100%; padding:12px; margin:8px 0 16px;">
-    <option value="">Đang tải danh sách xe...</option>
-  </select>
+<select id="busSelect" style="width:100%; padding:12px; margin:8px 0 16px;">
+  <option value="">Đang tải danh sách xe...</option>
+</select>
 
-  
- <div id="attendantName" style="display:none;">
-    Chưa chọn xe
-  </div>
-
-  <p><b>CHỌN BUỔI</b></p>
-  <select id="sessionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
-    <option value="MORNING">BUỔI SÁNG</option>
-    <option value="AFTERNOON">BUỔI CHIỀU</option>
-  </select>
-
-  <p><b>THAO TÁC</b></p>
-  <select id="actionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
-    <option value="BOARD">LÊN XE</option>
-    <option value="ALIGHT">XUỐNG XE</option>
-  </select>
-
+<div id="attendantName" style="margin-bottom:16px;">
+  Chưa chọn xe
 </div>
 
-    <div id="reader"></div>
+<label><b>CHỌN BUỔI</b></label>
+<select id="sessionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
+  <option value="MORNING">BUỔI SÁNG</option>
+  <option value="AFTERNOON">BUỔI CHIỀU</option>
+</select>
 
-    <button id="startBtn" onclick="startScanner()">
-      MỞ CAMERA QUÉT QR
-    </button>
+<label><b>THAO TÁC</b></label>
+<select id="actionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
+  <option value="BOARD">LÊN XE</option>
+  <option value="ALIGHT">XUỐNG XE</option>
+</select>
 
-    <button id="stopBtn" onclick="stopScanner()" hidden>
-      ĐÓNG CAMERA
-    </button>
+<label><b>PIN NHÂN VIÊN</b></label>
+<input type="password" id="attendantPIN"
+       placeholder="Nhập mã PIN"
+       style="width:100%; padding:12px; margin-bottom:16px;">
 
-    <div id="result">Vui lòng nhấn MỞ CAMERA để bắt đầu.</div>
+<button type="button" onclick="startAttendance()">
+  BẮT ĐẦU ĐIỂM DANH
+</button>
+
+<div id="studentList" style="margin-top:24px;"></div>
+
+<div id="reader"></div>
+
+<button id="stopBtn" onclick="stopScanner()" hidden>
+  ĐÓNG CAMERA
+</button>
+
+<div id="result" style="margin-top:20px;">
+  Vui lòng nhấn MỞ CAMERA để bắt đầu.
+</div>
   </div>
 
   <script>
