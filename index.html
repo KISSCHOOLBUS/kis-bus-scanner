@@ -132,38 +132,83 @@ loadBusAttendants();
 
 function lookupStudent(token) {
   const result = document.getElementById("result");
+
+  const busSelect = document.getElementById("busSelect");
+  const session = document.getElementById("sessionSelect").value;
+  const action = document.getElementById("actionSelect").value;
+
+  const selected = busSelect.options[busSelect.selectedIndex];
+  const busNumber = busSelect.value;
+  const attendantId = selected.dataset.attendantId;
+
+  if (!busNumber || !attendantId) {
+    result.textContent = "Vui lòng chọn xe buýt có nhân viên phụ trách.";
+    return;
+  }
+
   const callbackName = "handleQRLookup";
 
   window[callbackName] = function(data) {
-    if (data.success) {
-      result.textContent =
-        "HỌC SINH: " + data.student.name +
-        "\nLỚP: " + data.student.grade + " - " + data.student.className +
-        "\nXE: " + data.student.bus +
-        "\nTUYẾN: " + data.student.route +
-        "\nĐIỂM ĐÓN: " + data.student.stop;
-    } else {
-      result.textContent = data.message;
+    if (!data.success) {
+      result.textContent = data.message || "Không tìm thấy học sinh.";
+      return;
     }
+
+    const studentInfo =
+      "HỌC SINH: " + data.student.name +
+      "\nLỚP: " + data.student.grade + " - " + data.student.className +
+      "\nXE: " + data.student.bus +
+      "\nTUYẾN: " + data.student.route +
+      "\nĐIỂM ĐÓN: " + data.student.stop;
+
+    result.textContent = studentInfo + "\n\nĐang ghi nhận điểm danh...";
+
+    const recordCallback = "handleAttendanceResult";
+
+    window[recordCallback] = function(record) {
+      if (record.success) {
+        result.textContent =
+          studentInfo + "\n\nĐÃ GHI NHẬN THÀNH CÔNG!";
+      } else {
+        result.textContent =
+          studentInfo + "\n\nKHÔNG GHI ĐƯỢC: " +
+          (record.message || "Vui lòng kiểm tra lại.");
+      }
+    };
+
+    const recordScript = document.createElement("script");
+
+    recordScript.src =
+      API_URL +
+      "?action=recordAttendance" +
+      "&token=" + encodeURIComponent(token) +
+      "&session=" + encodeURIComponent(session) +
+      "&attendanceAction=" + encodeURIComponent(action) +
+      "&attendantId=" + encodeURIComponent(attendantId) +
+      "&busNumber=" + encodeURIComponent(busNumber) +
+      "&callback=" + recordCallback;
+
+    recordScript.onerror = function() {
+      result.textContent = studentInfo +
+        "\n\nLỗi kết nối hệ thống điểm danh.";
+    };
+
+    document.body.appendChild(recordScript);
   };
 
   const script = document.createElement("script");
 
-  script.src = API_URL +
-    "?action=lookup&token=" + encodeURIComponent(token) +
+  script.src =
+    API_URL +
+    "?action=lookup" +
+    "&token=" + encodeURIComponent(token) +
     "&callback=" + callbackName;
 
-  script.onload = function() {
-  if (result.textContent === "Đang tìm thông tin học sinh...") {
-    result.textContent = "Đã tải phản hồi nhưng chưa nhận được dữ liệu học sinh.";
-  }
-};
+  script.onerror = function() {
+    result.textContent = "Không tải được dữ liệu từ Apps Script.";
+  };
 
-script.onerror = function() {
-  result.textContent = "Không tải được dữ liệu từ Apps Script.";
-};
-
-document.body.appendChild(script);
+  document.body.appendChild(script);
 }
     async function startScanner() {
       const result = document.getElementById("result");
