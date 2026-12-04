@@ -78,7 +78,13 @@
 <button id="startBtn" type="button" onclick="startScanner()">
     MỞ CAMERA QUÉT QR
 </button>
+<button id="createReportBtn" type="button"
+onclick="createAttendanceReport()"
+style="width:100%; padding:14px; margin-top:12px; background:#16803c; color:white; border:0; border-radius:8px; font-weight:bold;">
+    TẠO ẢNH BÁO CÁO
+</button>
 
+<div id="reportResult" style="margin-top:16px;"></div>
 <div id="studentList" style="margin-top:24px;"></div>
 
 <div id="attendanceStats" style="margin:20px 0; padding:16px; border:1px solid #ddd; border-radius:12px; display:none;">
@@ -99,6 +105,17 @@
 </div>
 </div>
       <div id="reader"></div>
+<!-- KHU VỰC BÁO CÁO ĐIỂM DANH -->
+<div id="reportSection" style="margin-top:20px; padding:15px; border:1px solid #ddd; border-radius:10px;">
+  <h3 style="text-align:center;">BÁO CÁO ĐIỂM DANH</h3>
+
+  <button id="createReportBtn" onclick="createAttendanceReport()"
+    style="width:100%; padding:14px; background:#1565c0; color:white; border:none; border-radius:8px; font-weight:bold;">
+    TẠO ẢNH BÁO CÁO
+  </button>
+
+  <div id="reportResult" style="margin-top:15px;"></div>
+</div>
 
 <button id="stopBtn" onclick="stopScanner()" hidden>
   ĐÓNG CAMERA
@@ -320,6 +337,232 @@ document.getElementById("statsTotal").textContent = data.total;
       document.getElementById("startBtn").hidden = false;
       document.getElementById("stopBtn").hidden = true;
     }
+    function createAttendanceReport() {
+  const bus = document.getElementById("busSelect").value;
+  const session = document.getElementById("sessionSelect").value;
+  const action = document.getElementById("actionSelect").value;
+
+  if (!bus) {
+    alert("Vui lòng chọn xe buýt!");
+    return;
+  }
+
+  const btn = document.getElementById("createReportBtn");
+  const resultBox = document.getElementById("reportResult");
+
+  btn.disabled = true;
+  btn.textContent = "ĐANG TẠO BÁO CÁO...";
+  resultBox.innerHTML = "Đang lấy dữ liệu học sinh...";
+
+  const callbackName = "handleBusReport_" + Date.now();
+
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+    btn.disabled = false;
+    btn.textContent = "TẠO ẢNH BÁO CÁO";
+
+    if (!data || !data.success) {
+      resultBox.textContent =
+        data?.message || "Không lấy được dữ liệu báo cáo.";
+      return;
+    }
+
+    renderAttendanceReport(data);
+  };
+
+  const script = document.createElement("script");
+
+  script.src = API_URL +
+    "?action=report" +
+    "&bus=" + encodeURIComponent(bus) +
+    "&session=" + encodeURIComponent(session) +
+    "&actionType=" + encodeURIComponent(action) +
+    "&callback=" + callbackName;
+
+  script.onerror = function() {
+    delete window[callbackName];
+    btn.disabled = false;
+    btn.textContent = "TẠO ẢNH BÁO CÁO";
+    resultBox.textContent = "Không kết nối được máy chủ báo cáo.";
+  };
+
+  document.body.appendChild(script);
+}
+    function renderAttendanceReport(data) {
+  const actionLabel = data.action === "BOARD" ? "LÊN XE" : "XUỐNG XE";
+  const sessionLabel = data.session === "MORNING" ? "BUỔI SÁNG" : "BUỔI CHIỀU";
+
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const width = 1080;
+  const rowHeight = 58;
+  const sectionHeight = 100;
+  const headerHeight = 360;
+  const footerHeight = 70;
+
+  const height = headerHeight +
+    sectionHeight +
+    data.completedStudents.length * rowHeight +
+    sectionHeight +
+    data.pendingStudents.length * rowHeight +
+    footerHeight;
+
+  canvas.width = width;
+  canvas.height = height;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+
+  let y = 65;
+
+  ctx.fillStyle = "#17365d";
+  ctx.textAlign = "center";
+  ctx.font = "bold 42px Arial";
+  ctx.fillText("BÁO CÁO ĐIỂM DANH XE BUÝT", width / 2, y);
+
+  y += 65;
+  ctx.font = "bold 32px Arial";
+  ctx.fillText(data.bus, width / 2, y);
+
+  y += 48;
+  ctx.font = "26px Arial";
+  ctx.fillText(sessionLabel + " - " + actionLabel, width / 2, y);
+
+  y += 42;
+  ctx.font = "23px Arial";
+  ctx.fillText("Ngày: " + data.date, width / 2, y);
+
+  y += 42;
+  ctx.fillText("Nhân viên: " + (data.attendantName || "Chưa có thông tin"), width / 2, y);
+
+  y += 60;
+  ctx.fillStyle = "#e8f1fb";
+  ctx.fillRect(40, y - 35, 1000, 90);
+
+  ctx.fillStyle = "#17365d";
+  ctx.font = "bold 25px Arial";
+  ctx.fillText(
+    "Tổng: " + data.total +
+    "     Đã ghi nhận: " + data.completed +
+    "     Chưa ghi nhận: " + data.pending,
+    width / 2, y + 18
+  );
+
+  y += 100;
+
+  function drawSection(title, students, background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(40, y, 1000, 58);
+
+    ctx.fillStyle = "#17365d";
+    ctx.textAlign = "left";
+    ctx.font = "bold 25px Arial";
+    ctx.fillText(title + " (" + students.length + ")", 60, y + 38);
+
+    y += 70;
+
+    if (students.length === 0) {
+      ctx.font = "22px Arial";
+      ctx.fillStyle = "#666666";
+      ctx.fillText("Không có học sinh trong danh sách này.", 60, y + 25);
+      y += 55;
+      return;
+    }
+
+    students.forEach((student, index) => {
+      ctx.fillStyle = index % 2 === 0 ? "#ffffff" : "#f5f7fa";
+      ctx.fillRect(40, y, 1000, rowHeight);
+
+      ctx.fillStyle = "#222222";
+      ctx.font = "22px Arial";
+      ctx.textAlign = "left";
+
+      const studentText =
+        (index + 1) + ". " + student.name +
+        "  |  Khối " + student.grade +
+        "  |  Lớp " + student.className;
+
+      ctx.fillText(studentText, 60, y + 37);
+
+      if (student.checkTime) {
+        ctx.textAlign = "right";
+        ctx.font = "20px Arial";
+        ctx.fillText(student.checkTime, 1010, y + 37);
+      }
+
+      y += rowHeight;
+    });
+
+    y += 25;
+  }
+
+  const completedTitle = data.action === "BOARD"
+    ? "ĐÃ LÊN XE"
+    : "ĐÃ XUỐNG XE";
+
+  const pendingTitle = data.action === "BOARD"
+    ? "CHƯA GHI NHẬN LÊN XE"
+    : "CHƯA GHI NHẬN XUỐNG XE";
+
+  drawSection(completedTitle, data.completedStudents, "#dff2e1");
+  drawSection(pendingTitle, data.pendingStudents, "#fff0d5");
+
+  ctx.fillStyle = "#666666";
+  ctx.textAlign = "center";
+  ctx.font = "18px Arial";
+  ctx.fillText("KIS BUS ATTENDANCE SYSTEM", width / 2, height - 25);
+
+  const image = canvas.toDataURL("image/png");
+
+  const link = document.createElement("a");
+  link.download = "KIS_BUS_" + data.bus + "_" + data.date + ".png";
+  link.href = image;
+  link.textContent = "LƯU ẢNH BÁO CÁO PNG";
+  link.style.display = "block";
+  link.style.padding = "14px";
+  link.style.marginTop = "12px";
+  link.style.background = "#16803c";
+  link.style.color = "white";
+  link.style.textAlign = "center";
+  link.style.borderRadius = "8px";
+  link.style.textDecoration = "none";
+  link.style.fontWeight = "bold";
+
+  const resultBox = document.getElementById("reportResult");
+  resultBox.innerHTML = "";
+  resultBox.appendChild(link);
+
+  const preview = document.createElement("img");
+  preview.src = image;
+  preview.style.width = "100%";
+  preview.style.marginTop = "15px";
+  preview.style.border = "1px solid #ddd";
+  resultBox.appendChild(preview);
+
+  const shareButton = document.createElement("button");
+  shareButton.textContent = "CHIA SẺ ẢNH";
+  shareButton.style.cssText =
+    "width:100%;padding:14px;margin-top:10px;background:#087eaa;color:white;border:0;border-radius:8px;font-weight:bold;";
+
+  shareButton.onclick = async function() {
+    const blob = await (await fetch(image)).blob();
+    const file = new File([blob], "KIS_BUS_REPORT.png", {
+      type: "image/png"
+    });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: "Báo cáo điểm danh KIS BUS"
+      });
+    } else {
+      alert("Thiết bị chưa hỗ trợ chia sẻ trực tiếp. Vui lòng lưu ảnh rồi gửi qua Zalo.");
+    }
+  };
+
+  resultBox.appendChild(shareButton);
+}
   </script>
 </body>
 </html>
