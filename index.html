@@ -67,8 +67,9 @@
   <option value="AFTERNOON">BUỔI CHIỀU</option>
 </select>
 
-<label style="display:none;"><b>THAO TÁC</b></label>
-<select id="actionSelect" style="display:none; width:100%; padding:12px; margin-bottom:16px;">
+
+<label><b>LƯỢT ĐIỂM DANH</b></label>
+<select id="actionSelect" onchange="refreshAttendanceStats()" style="width:100%; padding:12px; margin-bottom:16px;">
   <option value="BOARD">LÊN XE</option>
   <option value="ALIGHT">XUỐNG XE</option>
 </select>
@@ -82,24 +83,20 @@
 
 <div id="attendanceStats" style="margin:20px 0; padding:16px; border:1px solid #ddd; border-radius:12px; display:none;">
   <h3 id="statsTitle" style="margin:0 0 12px;">THỐNG KÊ ĐIỂM DANH</h3>
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-    <div style="padding:12px; background:#e8f5e9; border-radius:8px;">
-      <div style="font-size:24px; font-weight:bold;" id="statsBoarded">0</div>
-      <div>Đã lên xe</div>
-    </div>
-    <div style="padding:12px; background:#fff8e1; border-radius:8px;">
-      <div style="font-size:24px; font-weight:bold;" id="statsNotBoarded">0</div>
-      <div>Chưa lên xe</div>
-    </div>
-    <div style="padding:12px; background:#e3f2fd; border-radius:8px;">
-      <div style="font-size:24px; font-weight:bold;" id="statsTotal">0</div>
-      <div>Tổng học sinh</div>
-    </div>
-    <div style="padding:12px; background:#f3e5f5; border-radius:8px;">
-      <div style="font-size:24px; font-weight:bold;" id="statsAlighted">0</div>
-      <div>Đã xuống xe</div>
-    </div>
+  <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+  <div style="padding:12px; background:#e8f5e9; border-radius:8px;">
+    <div style="font-size:24px; font-weight:bold;" id="statsBoarded">0</div>
+    <div id="statsCompletedLabel">Đã lên xe</div>
   </div>
+  <div style="padding:12px; background:#fff8e1; border-radius:8px;">
+    <div style="font-size:24px; font-weight:bold;" id="statsNotBoarded">0</div>
+    <div id="statsPendingLabel">Chưa lên xe</div>
+  </div>
+  <div style="padding:12px; background:#e3f2fd; border-radius:8px;">
+    <div style="font-size:24px; font-weight:bold;" id="statsTotal">0</div>
+    <div>Tổng học sinh</div>
+  </div>
+</div>
 </div>
       <div id="reader"></div>
 
@@ -150,8 +147,7 @@ function lookupStudent(token) {
 
   const busSelect = document.getElementById("busSelect");
   const session = document.getElementById("sessionSelect").value;
-  const action = session === "MORNING" ? "BOARD" : "ALIGHT";
-
+  const action = document.getElementById("actionSelect").value;
   const selected = busSelect.options[busSelect.selectedIndex];
   const busNumber = busSelect.value;
   const attendantId = selected.dataset.attendantId;
@@ -184,7 +180,7 @@ function lookupStudent(token) {
       if (record.success) {
         result.textContent =
           studentInfo + "\n\nĐÃ GHI NHẬN THÀNH CÔNG!";
-        updateAttendanceStats(busNumber, session);
+        updateAttendanceStats(busNumber, session, action);
       } else {
         result.textContent =
           studentInfo + "\n\nKHÔNG GHI ĐƯỢC: " +
@@ -226,7 +222,7 @@ function lookupStudent(token) {
 
   document.body.appendChild(script);
 }
-   function updateAttendanceStats(busNumber, session) {
+   function updateAttendanceStats(busNumber, session, action) {
   const callbackName = "handleAttendanceStats";
 
   window[callbackName] = function(data) {
@@ -238,13 +234,19 @@ function lookupStudent(token) {
     }
 
     document.getElementById("statsTitle").textContent =
-      "THỐNG KÊ - " + data.bus + " - " +
-      (data.session === "MORNING" ? "BUỔI SÁNG" : "BUỔI CHIỀU");
+  "THỐNG KÊ - " + data.bus + " - " +
+  (data.session === "MORNING" ? "BUỔI SÁNG" : "BUỔI CHIỀU");
 
-    document.getElementById("statsBoarded").textContent = data.boarded;
-    document.getElementById("statsNotBoarded").textContent = data.notBoarded;
-    document.getElementById("statsTotal").textContent = data.total;
-    document.getElementById("statsAlighted").textContent = data.alighted;
+document.getElementById("statsCompletedLabel").textContent =
+  action === "BOARD" ? "Đã lên xe" : "Đã xuống xe";
+
+document.getElementById("statsPendingLabel").textContent =
+  action === "BOARD" ? "Chưa lên xe" : "Chưa xuống xe";
+
+
+document.getElementById("statsBoarded").textContent = data.completed;
+document.getElementById("statsNotBoarded").textContent = data.pending;
+document.getElementById("statsTotal").textContent = data.total;
 
     box.style.display = "block";
 
@@ -254,10 +256,11 @@ function lookupStudent(token) {
   const script = document.createElement("script");
 
   script.src = API_URL +
-    "?action=stats" +
-    "&bus=" + encodeURIComponent(busNumber) +
-    "&session=" + encodeURIComponent(session) +
-    "&callback=" + callbackName;
+  "?action=stats" +
+  "&bus=" + encodeURIComponent(busNumber) +
+  "&session=" + encodeURIComponent(session) +
+  "&actionType=" + encodeURIComponent(action) +
+  "&callback=" + callbackName;
 
   script.onerror = function() {
     document.getElementById("attendanceStats").style.display = "none";
@@ -269,13 +272,14 @@ function lookupStudent(token) {
     function refreshAttendanceStats() {
   const bus = document.getElementById("busSelect").value;
   const session = document.getElementById("sessionSelect").value;
+  const action = document.getElementById("actionSelect").value;
 
   if (!bus) {
     document.getElementById("attendanceStats").style.display = "none";
     return;
   }
 
-  updateAttendanceStats(bus, session);
+  updateAttendanceStats(bus, session, action);
 }
     async function startScanner() {
       const result = document.getElementById("result");
