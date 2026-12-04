@@ -53,7 +53,7 @@
     <div style="text-align:left; margin-top:20px;">
 
   <label><b>CHỌN XE BUÝT</b></label>
-<select id="busSelect" style="width:100%; padding:12px; margin:8px 0 16px;">
+<select id="busSelect" onchange="refreshAttendanceStats()" style="width:100%; padding:12px; margin:8px 0 16px;">
   <option value="">Đang tải danh sách xe...</option>
 </select>
 
@@ -62,7 +62,7 @@
 </div>
 
 <label><b>CHỌN BUỔI</b></label>
-<select id="sessionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
+<select id="sessionSelect" onchange="refreshAttendanceStats()" style="width:100%; padding:12px; margin-bottom:16px;">
   <option value="MORNING">BUỔI SÁNG</option>
   <option value="AFTERNOON">BUỔI CHIỀU</option>
 </select>
@@ -80,7 +80,28 @@
 
 <div id="studentList" style="margin-top:24px;"></div>
 
-<div id="reader"></div>
+<div id="attendanceStats" style="margin:20px 0; padding:16px; border:1px solid #ddd; border-radius:12px; display:none;">
+  <h3 id="statsTitle" style="margin:0 0 12px;">THỐNG KÊ ĐIỂM DANH</h3>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+    <div style="padding:12px; background:#e8f5e9; border-radius:8px;">
+      <div style="font-size:24px; font-weight:bold;" id="statsBoarded">0</div>
+      <div>Đã lên xe</div>
+    </div>
+    <div style="padding:12px; background:#fff8e1; border-radius:8px;">
+      <div style="font-size:24px; font-weight:bold;" id="statsNotBoarded">0</div>
+      <div>Chưa lên xe</div>
+    </div>
+    <div style="padding:12px; background:#e3f2fd; border-radius:8px;">
+      <div style="font-size:24px; font-weight:bold;" id="statsTotal">0</div>
+      <div>Tổng học sinh</div>
+    </div>
+    <div style="padding:12px; background:#f3e5f5; border-radius:8px;">
+      <div style="font-size:24px; font-weight:bold;" id="statsAlighted">0</div>
+      <div>Đã xuống xe</div>
+    </div>
+  </div>
+</div>
+      <div id="reader"></div>
 
 <button id="stopBtn" onclick="stopScanner()" hidden>
   ĐÓNG CAMERA
@@ -165,6 +186,7 @@ function lookupStudent(token) {
       if (record.success) {
         result.textContent =
           studentInfo + "\n\nĐÃ GHI NHẬN THÀNH CÔNG!";
+        updateAttendanceStats(busNumber, session);
       } else {
         result.textContent =
           studentInfo + "\n\nKHÔNG GHI ĐƯỢC: " +
@@ -205,6 +227,57 @@ function lookupStudent(token) {
   };
 
   document.body.appendChild(script);
+}
+   function updateAttendanceStats(busNumber, session) {
+  const callbackName = "handleAttendanceStats";
+
+  window[callbackName] = function(data) {
+    const box = document.getElementById("attendanceStats");
+
+    if (!data || !data.success) {
+      box.style.display = "none";
+      return;
+    }
+
+    document.getElementById("statsTitle").textContent =
+      "THỐNG KÊ - " + data.bus + " - " +
+      (data.session === "MORNING" ? "BUỔI SÁNG" : "BUỔI CHIỀU");
+
+    document.getElementById("statsBoarded").textContent = data.boarded;
+    document.getElementById("statsNotBoarded").textContent = data.notBoarded;
+    document.getElementById("statsTotal").textContent = data.total;
+    document.getElementById("statsAlighted").textContent = data.alighted;
+
+    box.style.display = "block";
+
+    delete window[callbackName];
+  };
+
+  const script = document.createElement("script");
+
+  script.src = API_URL +
+    "?action=stats" +
+    "&bus=" + encodeURIComponent(busNumber) +
+    "&session=" + encodeURIComponent(session) +
+    "&callback=" + callbackName;
+
+  script.onerror = function() {
+    document.getElementById("attendanceStats").style.display = "none";
+    delete window[callbackName];
+  };
+
+  document.body.appendChild(script);
+}
+    function refreshAttendanceStats() {
+  const bus = document.getElementById("busSelect").value;
+  const session = document.getElementById("sessionSelect").value;
+
+  if (!bus) {
+    document.getElementById("attendanceStats").style.display = "none";
+    return;
+  }
+
+  updateAttendanceStats(bus, session);
 }
     async function startScanner() {
       const result = document.getElementById("result");
