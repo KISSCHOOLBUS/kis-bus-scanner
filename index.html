@@ -57,7 +57,7 @@
   <option value="">Đang tải danh sách xe...</option>
 </select>
 
-<div id="attendantName" style="margin-bottom:16px;">
+<div id="attendantName" style="display:none; margin-bottom:16px;">
   Chưa chọn xe
 </div>
 
@@ -67,8 +67,8 @@
   <option value="AFTERNOON">BUỔI CHIỀU</option>
 </select>
 
-<label><b>THAO TÁC</b></label>
-<select id="actionSelect" style="width:100%; padding:12px; margin-bottom:16px;">
+<label style="display:none;"><b>THAO TÁC</b></label>
+<select id="actionSelect" style="display:none; width:100%; padding:12px; margin-bottom:16px;">
   <option value="BOARD">LÊN XE</option>
   <option value="ALIGHT">XUỐNG XE</option>
 </select>
@@ -152,7 +152,7 @@ function lookupStudent(token) {
 
   const busSelect = document.getElementById("busSelect");
   const session = document.getElementById("sessionSelect").value;
-  const action = document.getElementById("actionSelect").value;
+  const action = session === "MORNING" ? "BOARD" : "ALIGHT";
 
   const selected = busSelect.options[busSelect.selectedIndex];
   const busNumber = busSelect.value;
