@@ -104,6 +104,10 @@ style="width:100%; padding:14px; margin-top:12px; background:#16803c; color:whit
   </div>
 </div>
 </div>
+      <div id="stopDetails" style="display:none; margin-top:20px; text-align:left;">
+  <h3 style="margin-bottom:12px;">DANH SÁCH HỌC SINH THEO ĐIỂM ĐÓN</h3>
+  <div id="stopDetailsContent"></div>
+</div>
       <div id="reader"></div>
 
 <button id="stopBtn" onclick="stopScanner()" hidden>
@@ -255,6 +259,7 @@ document.getElementById("statsNotBoarded").textContent = data.pending;
 document.getElementById("statsTotal").textContent = data.total;
 
     box.style.display = "block";
+    refreshStopDetails();
 
     delete window[callbackName];
   };
@@ -271,6 +276,76 @@ document.getElementById("statsTotal").textContent = data.total;
   script.onerror = function() {
     document.getElementById("attendanceStats").style.display = "none";
     delete window[callbackName];
+  };
+
+  document.body.appendChild(script);
+}
+    function refreshStopDetails() {
+  const bus = document.getElementById("busSelect").value;
+  const session = document.getElementById("sessionSelect").value;
+  const action = document.getElementById("actionSelect").value;
+
+  const box = document.getElementById("stopDetails");
+  const content = document.getElementById("stopDetailsContent");
+
+  if (!bus) {
+    box.style.display = "none";
+    return;
+  }
+
+  const callbackName = "handleStopDetails_" + Date.now();
+
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+
+    if (!data || !data.success) {
+      content.textContent = "Không tải được danh sách điểm đón.";
+      return;
+    }
+
+    content.innerHTML = "";
+
+    data.stops.forEach(stop => {
+      const section = document.createElement("div");
+      section.style.cssText =
+        "border:1px solid #ddd; border-radius:10px; padding:12px; margin-bottom:12px;";
+
+      section.innerHTML = `
+        <h3>${stop.stopName}</h3>
+        <p>Tổng: ${stop.total} học sinh</p>
+        <p>Đã ghi nhận: ${stop.completed}</p>
+        <p>Chưa ghi nhận: ${stop.pending}</p>
+      `;
+
+      const list = document.createElement("div");
+
+      stop.pendingStudents.forEach(student => {
+        const item = document.createElement("div");
+        item.textContent =
+          student.name + " - Khối " + student.grade +
+          " - Lớp " + student.className;
+        list.appendChild(item);
+      });
+
+      section.appendChild(list);
+      content.appendChild(section);
+    });
+
+    box.style.display = "block";
+  };
+
+  const script = document.createElement("script");
+
+  script.src = API_URL +
+    "?action=report" +
+    "&bus=" + encodeURIComponent(bus) +
+    "&session=" + encodeURIComponent(session) +
+    "&actionType=" + encodeURIComponent(action) +
+    "&callback=" + callbackName;
+
+  script.onerror = function() {
+    delete window[callbackName];
+    content.textContent = "Lỗi kết nối dữ liệu điểm đón.";
   };
 
   document.body.appendChild(script);
