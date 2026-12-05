@@ -473,12 +473,27 @@ function renderAttendanceReport(data) {
   // Tính chiều cao theo số học sinh thực tế
   let contentHeight = 0;
 
-  stops.forEach(stop => {
-    contentHeight += sectionHeight;
-    contentHeight += (stop.completedStudents || []).length * rowHeight;
-    contentHeight += (stop.pendingStudents || []).length * rowHeight;
-    contentHeight += 24;
-  });
+stops.forEach(stop => {
+  const completed = stop.completedStudents || [];
+  const pending = stop.pendingStudents || [];
+
+  // Tiêu đề điểm đón
+  contentHeight += sectionHeight;
+
+  // Tiêu đề và danh sách đã ghi nhận
+  if (completed.length > 0) {
+    contentHeight += 38;
+    contentHeight += completed.length * rowHeight;
+  }
+
+  // Tiêu đề và danh sách chưa ghi nhận
+  if (pending.length > 0) {
+    contentHeight += 38;
+    contentHeight += pending.length * rowHeight;
+  }
+
+  contentHeight += 22;
+});
 
   const height = headerHeight + contentHeight + footerHeight;
 
