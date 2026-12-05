@@ -431,7 +431,13 @@ document.getElementById("statsTotal").textContent = data.total;
       return;
     }
 
-    renderAttendanceReport(data);
+    try {
+  resultBox.innerHTML = "";
+  renderAttendanceReport(data);
+} catch (error) {
+  console.error("Lỗi tạo ảnh báo cáo:", error);
+  resultBox.textContent = "Lỗi tạo ảnh báo cáo: " + error.message;
+}
   };
 
   const script = document.createElement("script");
