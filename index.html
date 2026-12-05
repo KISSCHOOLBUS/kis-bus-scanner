@@ -457,6 +457,24 @@ document.getElementById("statsTotal").textContent = data.total;
   };
 
   document.body.appendChild(script);
+      script.onerror = function() {
+    delete window[callbackName];
+    btn.disabled = false;
+    btn.textContent = "TẠO ẢNH BÁO CÁO";
+    resultBox.textContent = "Không kết nối được máy chủ báo cáo.";
+  };
+
+  document.body.appendChild(script);
+
+  script.onload = function() {
+    if (window[callbackName]) {
+      btn.disabled = false;
+      btn.textContent = "TẠO ẢNH BÁO CÁO";
+      resultBox.textContent = "Máy chủ đã phản hồi nhưng không nhận được dữ liệu báo cáo.";
+      delete window[callbackName];
+    }
+  };
+}
 }
     
 function renderAttendanceReport(data) {
