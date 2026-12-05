@@ -676,24 +676,6 @@ stops.forEach(stop => {
   // Xuất PNG độ phân giải cao
   const image = canvas.toDataURL("image/png");
 
-  const link = document.createElement("a");
-  link.download = "KIS_BUS_" + data.bus + "_" + data.date + ".png";
-  link.href = image;
-  link.textContent = "LƯU ẢNH BÁO CÁO";
-  link.style.display = "block";
-  link.style.padding = "14px";
-  link.style.marginTop = "12px";
-  link.style.background = "#16803c";
-  link.style.color = "white";
-  link.style.textAlign = "center";
-  link.style.borderRadius = "8px";
-  link.style.textDecoration = "none";
-  link.style.fontWeight = "bold";
-
-  const resultBox = document.getElementById("reportResult");
-  resultBox.innerHTML = "";
-  resultBox.appendChild(link);
-
   // Xem trước
   const preview = document.createElement("img");
   preview.src = image;
