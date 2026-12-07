@@ -215,11 +215,11 @@ function lookupStudent(token) {
     }
 
     const studentInfo =
-      "HỌC SINH: " + data.student.name +
-      "\nLỚP: " + data.student.grade + " - " + data.student.className +
-      "\nXE: " + data.student.bus +
-      "\nTUYẾN: " + data.student.route +
-      "\nĐIỂM ĐÓN: " + data.student.stop;
+  data.student.name + " " +
+  data.student.grade + "-" +
+  data.student.className +
+  "\nBUS " + data.student.bus +
+  "\n" + data.student.stop;
 
     result.textContent =
       studentInfo + "\n\nĐang ghi nhận điểm danh...";
@@ -229,7 +229,7 @@ function lookupStudent(token) {
 
       if (record && record.success) {
         result.textContent =
-          studentInfo + "\n\nĐÃ GHI NHẬN THÀNH CÔNG!";
+          studentInfo + "\n\nĐÃ ĐIỂM DANH THÀNH CÔNG!";
 
         updateAttendanceStats(busNumber, session, action);
         finish();
