@@ -78,6 +78,13 @@
 <button id="startBtn" type="button" onclick="startScanner()">
     MỞ CAMERA QUÉT QR
 </button>
+      <div id="reader"></div>
+
+<button id="stopBtn" onclick="stopScanner()" hidden>
+  ĐÓNG CAMERA
+</button>
+
+<div id="result" style="margin-top:20px;"></div>
 <button id="createReportBtn" type="button"
 onclick="createAttendanceReport()"
 style="width:100%; padding:14px; margin-top:12px; background:#16803c; color:white; border:0; border-radius:8px; font-weight:bold;">
@@ -108,13 +115,7 @@ style="width:100%; padding:14px; margin-top:12px; background:#16803c; color:whit
   <h3 style="margin-bottom:12px;">DANH SÁCH HỌC SINH THEO ĐIỂM ĐÓN</h3>
   <div id="stopDetailsContent"></div>
 </div>
-      <div id="reader"></div>
-
-<button id="stopBtn" onclick="stopScanner()" hidden>
-  ĐÓNG CAMERA
-</button>
-
-<div id="result" style="margin-top:20px;"></div>
+      
   </div>
 
   <script>
