@@ -104,7 +104,7 @@ style="width:100%; padding:14px; margin-top:12px; background:#16803c; color:whit
 
 <div id="attendanceStats" style="margin:20px 0; padding:16px; border:1px solid #ddd; border-radius:12px; display:none;">
   <h3 id="statsTitle" style="margin:0 0 12px;">THỐNG KÊ ĐIỂM DANH</h3>
-  <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
   <div style="padding:12px; background:#e8f5e9; border-radius:8px;">
     <div style="font-size:24px; font-weight:bold;" id="statsBoarded">0</div>
     <div id="statsCompletedLabel">Đã lên xe</div>
@@ -112,6 +112,10 @@ style="width:100%; padding:14px; margin-top:12px; background:#16803c; color:whit
   <div style="padding:12px; background:#fff8e1; border-radius:8px;">
     <div style="font-size:24px; font-weight:bold;" id="statsNotBoarded">0</div>
     <div id="statsPendingLabel">Chưa lên xe</div>
+  </div>
+    <div style="padding:12px; background:#fff3e0; border-radius:8px;">
+    <div style="font-size:24px; font-weight:bold;" id="statsAbsent">0</div>
+    <div>Đã báo nghỉ / 결석 신고</div>
   </div>
   <div style="padding:12px; background:#e3f2fd; border-radius:8px;">
     <div style="font-size:24px; font-weight:bold;" id="statsTotal">0</div>
@@ -361,6 +365,7 @@ document.getElementById("statsPendingLabel").textContent =
 document.getElementById("statsBoarded").textContent = data.completed;
 document.getElementById("statsNotBoarded").textContent = data.pending;
 document.getElementById("statsTotal").textContent = data.total;
+document.getElementById("statsAbsent").textContent = data.absent || 0;
 
     box.style.display = "block";
     refreshStopDetails();
@@ -419,6 +424,7 @@ document.getElementById("statsTotal").textContent = data.total;
         <p>Tổng: ${stop.total} học sinh</p>
         <p>Đã ghi nhận: ${stop.completed}</p>
         <p>Chưa ghi nhận: ${stop.pending}</p>
+        <p>Đã báo nghỉ: ${stop.absent || 0}</p>
       `;
 
       const list = document.createElement("div");
@@ -455,7 +461,41 @@ document.getElementById("statsTotal").textContent = data.total;
 
   list.appendChild(item);
 });
+// DANH SÁCH HỌC SINH ĐÃ BÁO NGHỈ
+if (stop.absentStudents && stop.absentStudents.length > 0) {
+  const absentTitle = document.createElement("div");
 
+  absentTitle.textContent = "🟠 ĐÃ BÁO NGHỈ / 결석 신고 완료";
+  absentTitle.style.cssText =
+    "font-weight:bold; color:#d97706; margin-top:12px; padding:8px 0;";
+
+  list.appendChild(absentTitle);
+
+  stop.absentStudents.forEach(student => {
+    const item = document.createElement("div");
+
+    item.style.cssText =
+      "padding:8px 0; border-bottom:1px solid #eee; color:#d97706;";
+
+    const info = document.createElement("span");
+
+    info.textContent =
+      student.name + " " + student.grade +
+      "-" + student.className + " (Đã báo nghỉ)";
+
+    item.appendChild(info);
+
+    if (student.absenceReason) {
+      const reason = document.createElement("div");
+      reason.textContent = "Lý do: " + student.absenceReason;
+      reason.style.cssText =
+        "font-size:12px; color:#777; margin-top:3px;";
+      item.appendChild(reason);
+    }
+
+    list.appendChild(item);
+  });
+}
       section.appendChild(list);
       content.appendChild(section);
     });
@@ -774,18 +814,28 @@ ctx.fillText(
     ctx.textAlign = "right";
 
     if (status === "DONE") {
-      ctx.fillStyle = "#218447";
-      ctx.font = "bold 19px Arial";
-      ctx.fillText(
-        checkTime || "Đã ghi nhận",
-        width - 65,
-        y + 29
-      );
-    } else {
-      ctx.fillStyle = "#c17a16";
-      ctx.font = "19px Arial";
-      ctx.fillText("Chưa ghi nhận", width - 65, y + 29);
-    }
+  ctx.fillStyle = "#218447";
+  ctx.font = "bold 19px Arial";
+  ctx.fillText(
+    checkTime || "Đã ghi nhận",
+    width - 65,
+    y + 29
+  );
+
+} else if (status === "ABSENT") {
+  ctx.fillStyle = "#d97706";
+  ctx.font = "bold 19px Arial";
+  ctx.fillText(
+    "Đã báo nghỉ",
+    width - 65,
+    y + 29
+  );
+
+} else {
+  ctx.fillStyle = "#c17a16";
+  ctx.font = "19px Arial";
+  ctx.fillText("Chưa ghi nhận", width - 65, y + 29);
+}
 
     y += rowHeight;
   }
@@ -794,6 +844,7 @@ ctx.fillText(
   stops.forEach(stop => {
     const completed = stop.completedStudents || [];
     const pending = stop.pendingStudents || [];
+    const absent = stop.absentStudents || [];
 
     // Tiêu đề điểm đón
     ctx.fillStyle = "#e8f1fb";
@@ -813,7 +864,8 @@ ctx.font = "18px Arial";
 ctx.fillText(
   "Tổng / 전체: " + stop.total +
   " | Đã ghi nhận / 확인 완료: " + stop.completed +
-  " | Chưa ghi nhận / 미확인: " + stop.pending,
+  " | Chưa ghi nhận / 미확인: " + stop.pending +
+" | Đã báo nghỉ / 결석 신고: " + (stop.absent || 0),
   65,
   y + 62
 );
@@ -865,7 +917,28 @@ ctx.fillText(
         drawStudent(student, index, "PENDING", "");
       });
     }
+  // Học sinh đã báo nghỉ
+    if (absent.length > 0) {
+      ctx.fillStyle = "#fff4e5";
+      ctx.fillRect(45, y, width - 90, 38);
 
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#d97706";
+      ctx.font = "bold 19px Arial";
+
+      ctx.fillText(
+        "ĐÃ BÁO NGHỈ / 결석 신고 완료",
+        65,
+        y + 26
+      );
+
+      y += 38;
+
+      absent.forEach((student, index) => {
+        drawStudent(student, index, "ABSENT", "");
+      });
+    }
+    
     y += 22;
   });
 
