@@ -322,8 +322,8 @@ document.getElementById("statsTotal").textContent = data.total;
       stop.pendingStudents.forEach(student => {
         const item = document.createElement("div");
         item.textContent =
-          student.name + " - Khối " + student.grade +
-          " - Lớp " + student.className;
+  student.name + " " + student.grade +
+  "-" + student.className;
         list.appendChild(item);
       });
 
