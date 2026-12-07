@@ -686,13 +686,11 @@ y += 48;
 ctx.font = "bold 28px Arial";
 ctx.fillText(data.bus, width / 2, y);
 
-y += 46;
-ctx.font = "22px Arial";
-ctx.fillText(sessionLabel + " - " + actionLabel, width / 2, y);
-
-y += 29;
-ctx.font = "20px Arial";
+y += 42;
+ctx.font = "21px Arial";
 ctx.fillText(
+  sessionLabel + " - " + actionLabel +
+  "  |  " +
   (data.session === "MORNING" ? "오전" : "오후") +
   " - " +
   (data.action === "BOARD" ? "승차" : "하차"),
