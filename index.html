@@ -625,8 +625,8 @@ function renderAttendanceReport(data) {
   const width = 1200;
 const scale = 1.5;
   const rowHeight = 46;
-  const sectionHeight = 62;
-  const headerHeight = 340;
+  const sectionHeight = 84;
+const headerHeight = 410;
   const footerHeight = 55;
 
   const stops = data.stops || [];
@@ -643,13 +643,13 @@ stops.forEach(stop => {
 
   // Tiêu đề và danh sách đã ghi nhận
   if (completed.length > 0) {
-    contentHeight += 38;
+    contentHeight += 46;
     contentHeight += completed.length * rowHeight;
   }
 
   // Tiêu đề và danh sách chưa ghi nhận
   if (pending.length > 0) {
-    contentHeight += 38;
+    contentHeight += 46;
     contentHeight += pending.length * rowHeight;
   }
 
@@ -672,30 +672,45 @@ stops.forEach(stop => {
 
   let y = 55;
 
-  // Tiêu đề
-  ctx.fillStyle = "#17365d";
-  ctx.textAlign = "center";
-  ctx.font = "bold 38px Arial";
-  ctx.fillText("BÁO CÁO ĐIỂM DANH XE BUÝT", width / 2, y);
+  // Tiêu đề song ngữ
+ctx.fillStyle = "#17365d";
+ctx.textAlign = "center";
+ctx.font = "bold 34px Arial";
+ctx.fillText("BÁO CÁO ĐIỂM DANH XE BUÝT", width / 2, y);
 
-  y += 55;
-  ctx.font = "bold 28px Arial";
-  ctx.fillText(data.bus, width / 2, y);
+y += 35;
+ctx.font = "bold 27px Arial";
+ctx.fillText("통학버스 출결 보고서", width / 2, y);
 
-  y += 42;
-  ctx.font = "23px Arial";
-  ctx.fillText(sessionLabel + " - " + actionLabel, width / 2, y);
+y += 48;
+ctx.font = "bold 28px Arial";
+ctx.fillText(data.bus, width / 2, y);
 
-  y += 38;
-  ctx.font = "21px Arial";
-  ctx.fillText("Ngày: " + data.date, width / 2, y);
+y += 46;
+ctx.font = "22px Arial";
+ctx.fillText(sessionLabel + " - " + actionLabel, width / 2, y);
 
-  y += 36;
-  ctx.fillText(
-    "Nhân viên: " + (data.attendantName || "Chưa có thông tin"),
-    width / 2,
-    y
-  );
+y += 29;
+ctx.font = "20px Arial";
+ctx.fillText(
+  (data.session === "MORNING" ? "오전" : "오후") +
+  " - " +
+  (data.action === "BOARD" ? "승차" : "하차"),
+  width / 2,
+  y
+);
+
+y += 34;
+ctx.font = "20px Arial";
+ctx.fillText("Ngày / 날짜: " + data.date, width / 2, y);
+
+y += 34;
+ctx.fillText(
+  "Nhân viên phụ trách / 담당 직원: " +
+  (data.attendantName || "Chưa có thông tin"),
+  width / 2,
+  y
+);
 
   // Tổng kết
   y += 58;
@@ -705,12 +720,12 @@ stops.forEach(stop => {
   ctx.fillStyle = "#17365d";
   ctx.font = "bold 23px Arial";
   ctx.fillText(
-    "Tổng: " + data.total +
-    "     Đã ghi nhận: " + data.completed +
-    "     Chưa ghi nhận: " + data.pending,
-    width / 2,
-    y + 16
-  );
+  "Tổng / 전체: " + data.total +
+  "     Đã ghi nhận / 확인 완료: " + data.completed +
+  "     Chưa ghi nhận / 미확인: " + data.pending,
+  width / 2,
+  y + 16
+);
 
   y += 75;
 
@@ -765,20 +780,23 @@ stops.forEach(stop => {
     ctx.fillStyle = "#17365d";
     ctx.font = "bold 25px Arial";
 
-    ctx.fillText(
-      stop.stopName || stop.stopId,
-      65,
-      y + 27
-    );
+ctx.fillText(
+  stop.stopName || stop.stopId,
+  65,
+  y + 27
+);
 
-    ctx.font = "19px Arial";
-    ctx.fillText(
-      "Tổng: " + stop.total +
-      " | Đã ghi nhận: " + stop.completed +
-      " | Chưa ghi nhận: " + stop.pending,
-      65,
-      y + 51
-    );
+ctx.font = "17px Arial";
+ctx.fillText("ĐIỂM ĐÓN / 승차 장소", width - 65, y + 25);
+
+ctx.font = "18px Arial";
+ctx.fillText(
+  "Tổng / 전체: " + stop.total +
+  " | Đã ghi nhận / 확인 완료: " + stop.completed +
+  " | Chưa ghi nhận / 미확인: " + stop.pending,
+  65,
+  y + 62
+);
 
     y += sectionHeight;
 
@@ -791,12 +809,14 @@ stops.forEach(stop => {
       ctx.fillStyle = "#287d45";
       ctx.font = "bold 19px Arial";
       ctx.fillText(
-        "ĐÃ " + (data.action === "BOARD" ? "LÊN XE" : "XUỐNG XE"),
-        65,
-        y + 26
-      );
+  (data.action === "BOARD"
+    ? "ĐÃ LÊN XE / 승차 완료"
+    : "ĐÃ XUỐNG XE / 하차 완료"),
+  65,
+  y + 30
+);
 
-      y += 38;
+      y += 46;
 
       completed.forEach((student, index) => {
         drawStudent(student, index, "DONE", student.checkTime);
@@ -812,13 +832,14 @@ stops.forEach(stop => {
       ctx.fillStyle = "#a56813";
       ctx.font = "bold 19px Arial";
       ctx.fillText(
-        "CHƯA GHI NHẬN " +
-        (data.action === "BOARD" ? "LÊN XE" : "XUỐNG XE"),
-        65,
-        y + 26
-      );
+  (data.action === "BOARD"
+    ? "CHƯA GHI NHẬN LÊN XE / 승차 미확인"
+    : "CHƯA GHI NHẬN XUỐNG XE / 하차 미확인"),
+  65,
+  y + 30
+);
 
-      y += 38;
+      y += 46;
 
       pending.forEach((student, index) => {
         drawStudent(student, index, "PENDING", "");
