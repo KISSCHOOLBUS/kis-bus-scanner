@@ -222,32 +222,78 @@ function lookupStudent(token) {
       return;
     }
 
-    const studentInfo =
+    const studentName =
   data.student.name + " " +
   data.student.grade + "-" +
-  data.student.className +
-  "\nBUS " + data.student.bus +
-  "\n" + data.student.stop;
+  data.student.className;
 
-    result.textContent =
-      studentInfo + "\n\nĐang ghi nhận điểm danh...";
+function showStudentCard(statusText, statusColor, statusBg) {
+  result.innerHTML = "";
 
-    window[recordCallback] = function(record) {
-      if (finished) return;
+  const card = document.createElement("div");
+  card.style.cssText =
+    "padding:14px; background:#f1f5f9; border-radius:10px;";
 
-      if (record && record.success) {
-        result.textContent =
-          studentInfo + "\n\nĐÃ ĐIỂM DANH THÀNH CÔNG!";
+  const name = document.createElement("div");
+  name.textContent = studentName;
+  name.style.cssText =
+    "font-size:20px; font-weight:bold; margin-bottom:10px;";
 
-        updateAttendanceStats(busNumber, session, action);
-        finish();
-      } else {
-        finish(
-          studentInfo + "\n\nKHÔNG GHI ĐƯỢC: " +
-          (record?.message || "Vui lòng kiểm tra lại.")
-        );
-      }
-    };
+  const bus = document.createElement("div");
+  bus.textContent = data.student.bus;
+  bus.style.cssText =
+    "font-size:17px; margin-bottom:8px;";
+
+  const stop = document.createElement("div");
+  stop.textContent = data.student.stop;
+  stop.style.cssText =
+    "font-size:17px; margin-bottom:14px;";
+
+  const status = document.createElement("div");
+  status.textContent = statusText;
+  status.style.cssText =
+    "display:inline-block; padding:6px 10px; border-radius:6px;" +
+    "font-size:14px; font-weight:bold;" +
+    "color:" + statusColor + "; background:" + statusBg + ";";
+
+  card.appendChild(name);
+  card.appendChild(bus);
+  card.appendChild(stop);
+  card.appendChild(status);
+
+  result.appendChild(card);
+}
+
+showStudentCard(
+  "ĐANG GHI NHẬN ĐIỂM DANH...",
+  "#1769aa",
+  "#e3f2fd"
+);
+
+window[recordCallback] = function(record) {
+  if (finished) return;
+
+  if (record && record.success) {
+    showStudentCard(
+      "✓ ĐÃ ĐIỂM DANH THÀNH CÔNG",
+      "#218447",
+      "#e6f4ea"
+    );
+
+    updateAttendanceStats(busNumber, session, action);
+    finish();
+
+  } else {
+    showStudentCard(
+      "✕ KHÔNG GHI ĐƯỢC: " +
+      (record?.message || "Vui lòng kiểm tra lại."),
+      "#c62828",
+      "#ffebee"
+    );
+
+    finish();
+  }
+};
 
     recordScript = document.createElement("script");
 
