@@ -424,12 +424,37 @@ document.getElementById("statsTotal").textContent = data.total;
       const list = document.createElement("div");
 
       stop.pendingStudents.forEach(student => {
-        const item = document.createElement("div");
-        item.textContent =
-  student.name + " " + student.grade +
-  "-" + student.className;
-        list.appendChild(item);
-      });
+  const item = document.createElement("div");
+
+  item.style.cssText =
+    "padding:8px 0; border-bottom:1px solid #eee;";
+
+  const info = document.createElement("span");
+
+  info.textContent =
+    student.name + " " + student.grade +
+    "-" + student.className;
+
+  item.appendChild(info);
+
+  if (student.parentPhone) {
+    const phone = document.createElement("a");
+
+    phone.href = "tel:" + student.parentPhone;
+    phone.textContent = " 📞 GỌI PHỤ HUYNH";
+    phone.style.cssText =
+      "margin-left:10px; color:#2563eb; font-weight:bold; text-decoration:none;";
+
+    item.appendChild(phone);
+  } else {
+    const noPhone = document.createElement("span");
+    noPhone.textContent = " (Chưa có SĐT)";
+    noPhone.style.color = "#999";
+    item.appendChild(noPhone);
+  }
+
+  list.appendChild(item);
+});
 
       section.appendChild(list);
       content.appendChild(section);
