@@ -689,7 +689,7 @@ function renderAttendanceReport(data) {
   // Tăng độ phân giải ảnh xuất
   const width = 1200;
 const scale = 1.5;
-  const rowHeight = 46;
+  const rowHeight = 60;
   const sectionHeight = 84;
 const headerHeight = 410;
   const footerHeight = 55;
@@ -702,20 +702,23 @@ const headerHeight = 410;
 stops.forEach(stop => {
   const completed = stop.completedStudents || [];
   const pending = stop.pendingStudents || [];
+  const absent = stop.absentStudents || [];
 
-  // Tiêu đề điểm đón
   contentHeight += sectionHeight;
 
-  // Tiêu đề và danh sách đã ghi nhận
   if (completed.length > 0) {
     contentHeight += 46;
     contentHeight += completed.length * rowHeight;
   }
 
-  // Tiêu đề và danh sách chưa ghi nhận
   if (pending.length > 0) {
     contentHeight += 46;
     contentHeight += pending.length * rowHeight;
+  }
+
+  if (absent.length > 0) {
+    contentHeight += 38;
+    contentHeight += absent.length * rowHeight;
   }
 
   contentHeight += 22;
@@ -833,8 +836,23 @@ ctx.fillText(
 
 } else {
   ctx.fillStyle = "#c17a16";
-  ctx.font = "19px Arial";
-  ctx.fillText("Chưa ghi nhận", width - 65, y + 29);
+  ctx.textAlign = "right";
+
+  ctx.font = "bold 17px Arial";
+  ctx.fillText(
+    "Chưa ghi nhận",
+    width - 65,
+    y + 23
+  );
+
+  ctx.font = "16px Arial";
+  ctx.fillText(
+    data.action === "BOARD"
+      ? "승차 확인 전"
+      : "하차 확인 전",
+    width - 65,
+    y + 46
+  );
 }
 
     y += rowHeight;
