@@ -454,9 +454,10 @@ document.getElementById("statsTotal").textContent = data.total;
     try {
       renderAttendanceReport(data);
     } catch (error) {
-      console.error("Lỗi tạo báo cáo:", error);
-      resultBox.textContent = "Có lỗi khi tạo ảnh báo cáo.";
-    }
+  console.error("Lỗi tạo báo cáo:", error);
+  resultBox.textContent =
+    "Lỗi tạo ảnh: " + (error.message || error);
+}
   };
 
   script.src = API_URL +
