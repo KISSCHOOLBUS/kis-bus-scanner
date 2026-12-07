@@ -485,6 +485,9 @@ document.getElementById("statsTotal").textContent = data.total;
 }
     
 function renderAttendanceReport(data) {
+   const resultBox = document.getElementById("reportResult");
+  resultBox.innerHTML = "";
+  
   const actionLabel = data.action === "BOARD" ? "LÊN XE" : "XUỐNG XE";
   const sessionLabel = data.session === "MORNING" ? "BUỔI SÁNG" : "BUỔI CHIỀU";
 
