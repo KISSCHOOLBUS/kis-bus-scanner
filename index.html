@@ -416,14 +416,34 @@ document.getElementById("statsTotal").textContent = data.total;
 
   btn.disabled = true;
   btn.textContent = "ĐANG TẠO BÁO CÁO...";
-  resultBox.innerHTML = "Đang lấy dữ liệu học sinh...";
+  resultBox.textContent = "Đang lấy dữ liệu học sinh...";
 
   const callbackName = "handleBusReport_" + Date.now();
+  const script = document.createElement("script");
 
-  window[callbackName] = function(data) {
+  let finished = false;
+
+  function finish(message) {
+    if (finished) return;
+    finished = true;
+
     delete window[callbackName];
+    clearTimeout(timeoutId);
+
     btn.disabled = false;
     btn.textContent = "TẠO ẢNH BÁO CÁO";
+
+    if (message) {
+      resultBox.textContent = message;
+    }
+
+    script.remove();
+  }
+
+  window[callbackName] = function(data) {
+    if (finished) return;
+
+    finish();
 
     if (!data || !data.success) {
       resultBox.textContent =
@@ -431,10 +451,13 @@ document.getElementById("statsTotal").textContent = data.total;
       return;
     }
 
-    renderAttendanceReport(data);
+    try {
+      renderAttendanceReport(data);
+    } catch (error) {
+      console.error("Lỗi tạo báo cáo:", error);
+      resultBox.textContent = "Có lỗi khi tạo ảnh báo cáo.";
+    }
   };
-
-  const script = document.createElement("script");
 
   script.src = API_URL +
     "?action=report" +
@@ -443,20 +466,19 @@ document.getElementById("statsTotal").textContent = data.total;
     "&actionType=" + encodeURIComponent(action) +
     "&callback=" + callbackName;
 
-  script.onerror = function() {
-    delete window[callbackName];
-    btn.disabled = false;
-    btn.textContent = "TẠO ẢNH BÁO CÁO";
-    resultBox.textContent = "Không kết nối được máy chủ báo cáo.";
+  script.onload = function() {
+    if (!finished) {
+      finish("Máy chủ đã phản hồi nhưng không nhận được dữ liệu báo cáo.");
+    }
   };
 
-  document.body.appendChild(script);
-      script.onerror = function() {
-    delete window[callbackName];
-    btn.disabled = false;
-    btn.textContent = "TẠO ẢNH BÁO CÁO";
-    resultBox.textContent = "Không kết nối được máy chủ báo cáo.";
+  script.onerror = function() {
+    finish("Không kết nối được máy chủ báo cáo.");
   };
+
+  const timeoutId = setTimeout(function() {
+    finish("Máy chủ phản hồi quá lâu. Vui lòng thử lại.");
+  }, 15000);
 
   document.body.appendChild(script);
 }
