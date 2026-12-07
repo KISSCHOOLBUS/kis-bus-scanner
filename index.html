@@ -120,6 +120,9 @@ style="width:100%; padding:14px; margin-top:12px; background:#16803c; color:whit
 
   <script>
     let scanner = null;
+let isProcessingQR = false;
+let lastScannedToken = "";
+let lastScannedAt = 0;
     const API_URL = "https://script.google.com/macros/s/AKfycbwt7CyX-J09BjUEB3e8nGLtl1VfrZb5lfnhrGj0GUPlfAOoqtXc2_XuqA13WhV4oYYPAg/exec";
 
 function loadBusAttendants() {
@@ -163,16 +166,51 @@ function lookupStudent(token) {
   const busNumber = busSelect.value;
   const attendantId = selected.dataset.attendantId;
 
+  let finished = false;
+  let lookupTimer;
+  let recordTimer;
+
+  let lookupScript;
+  let recordScript;
+
+  const callbackName = "handleQRLookup_" + Date.now();
+  const recordCallback = "handleAttendance_" + Date.now();
+
+  function finish(message) {
+    if (finished) return;
+    finished = true;
+
+    clearTimeout(lookupTimer);
+    clearTimeout(recordTimer);
+
+    delete window[callbackName];
+    delete window[recordCallback];
+
+    if (lookupScript) lookupScript.remove();
+    if (recordScript) recordScript.remove();
+
+    if (message) {
+      result.textContent = message;
+    }
+
+    isProcessingQR = false;
+  }
+
   if (!busNumber || !attendantId) {
-    result.textContent = "Vui lòng chọn xe buýt có nhân viên phụ trách.";
+    finish("Vui lòng chọn xe buýt có nhân viên phụ trách.");
     return;
   }
 
-  const callbackName = "handleQRLookup";
-
   window[callbackName] = function(data) {
-    if (!data.success) {
-      result.textContent = data.message || "Không tìm thấy học sinh.";
+    if (finished) return;
+
+    clearTimeout(lookupTimer);
+    delete window[callbackName];
+
+    if (lookupScript) lookupScript.remove();
+
+    if (!data || !data.success) {
+      finish(data?.message || "Không tìm thấy học sinh.");
       return;
     }
 
@@ -183,23 +221,27 @@ function lookupStudent(token) {
       "\nTUYẾN: " + data.student.route +
       "\nĐIỂM ĐÓN: " + data.student.stop;
 
-    result.textContent = studentInfo + "\n\nĐang ghi nhận điểm danh...";
-
-    const recordCallback = "handleAttendanceResult";
+    result.textContent =
+      studentInfo + "\n\nĐang ghi nhận điểm danh...";
 
     window[recordCallback] = function(record) {
-      if (record.success) {
+      if (finished) return;
+
+      if (record && record.success) {
         result.textContent =
           studentInfo + "\n\nĐÃ GHI NHẬN THÀNH CÔNG!";
+
         updateAttendanceStats(busNumber, session, action);
+        finish();
       } else {
-        result.textContent =
+        finish(
           studentInfo + "\n\nKHÔNG GHI ĐƯỢC: " +
-          (record.message || "Vui lòng kiểm tra lại.");
+          (record?.message || "Vui lòng kiểm tra lại.")
+        );
       }
     };
 
-    const recordScript = document.createElement("script");
+    recordScript = document.createElement("script");
 
     recordScript.src =
       API_URL +
@@ -212,26 +254,33 @@ function lookupStudent(token) {
       "&callback=" + recordCallback;
 
     recordScript.onerror = function() {
-      result.textContent = studentInfo +
-        "\n\nLỗi kết nối hệ thống điểm danh.";
+      finish(studentInfo + "\n\nLỗi kết nối hệ thống điểm danh.");
     };
+
+    recordTimer = setTimeout(function() {
+      finish(studentInfo + "\n\nHệ thống ghi nhận quá lâu. Vui lòng kiểm tra lại.");
+    }, 15000);
 
     document.body.appendChild(recordScript);
   };
 
-  const script = document.createElement("script");
+  lookupScript = document.createElement("script");
 
-  script.src =
+  lookupScript.src =
     API_URL +
     "?action=lookup" +
     "&token=" + encodeURIComponent(token) +
     "&callback=" + callbackName;
 
-  script.onerror = function() {
-    result.textContent = "Không tải được dữ liệu từ Apps Script.";
+  lookupScript.onerror = function() {
+    finish("Không tải được dữ liệu từ Apps Script.");
   };
 
-  document.body.appendChild(script);
+  lookupTimer = setTimeout(function() {
+    finish("Tra cứu học sinh quá lâu. Vui lòng thử lại.");
+  }, 15000);
+
+  document.body.appendChild(lookupScript);
 }
    function updateAttendanceStats(busNumber, session, action) {
   const callbackName = "handleAttendanceStats";
@@ -364,40 +413,63 @@ document.getElementById("statsTotal").textContent = data.total;
   updateAttendanceStats(bus, session, action);
 }
     async function startScanner() {
-      const result = document.getElementById("result");
+  const result = document.getElementById("result");
 
-      try {
-        result.textContent = "Đang mở camera...";
+  try {
+    result.textContent = "Đang mở camera...";
+    isProcessingQR = false;
+    lastScannedToken = "";
+    lastScannedAt = 0;
 
-        scanner = new Html5Qrcode("reader");
+    scanner = new Html5Qrcode("reader");
 
-        await scanner.start(
-          { facingMode: "environment" },
-          {
-            fps: 10,
-            qrbox: { width: 250, height: 250 }
-          },
-          async (decodedText) => {
-  result.textContent = "Đang tìm thông tin học sinh...";
-  await stopScanner();
-  lookupStudent(decodedText);
-}
-        );
+    await scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 250 }
+      },
+      (decodedText) => {
+        if (isProcessingQR) return;
 
-        document.getElementById("startBtn").hidden = true;
-        document.getElementById("stopBtn").hidden = false;
-        result.textContent = "Camera đang hoạt động. Hãy đưa mã QR vào khung hình.";
+        const now = Date.now();
 
-      } catch (error) {
-        result.textContent = "Không mở được camera: " + error;
+        // Tránh đọc lặp cùng một mã QR liên tiếp
+        if (
+          decodedText === lastScannedToken &&
+          now - lastScannedAt < 3000
+        ) {
+          return;
+        }
+
+        isProcessingQR = true;
+        lastScannedToken = decodedText;
+        lastScannedAt = now;
+
+        result.textContent = "Đang tìm thông tin học sinh...";
+
+        lookupStudent(decodedText);
       }
-    }
+    );
+
+    document.getElementById("startBtn").hidden = true;
+    document.getElementById("stopBtn").hidden = false;
+
+    result.textContent =
+      "Camera đang hoạt động. Hãy đưa mã QR vào khung hình.";
+
+  } catch (error) {
+    isProcessingQR = false;
+    result.textContent = "Không mở được camera: " + error;
+  }
+}
 
     async function stopScanner() {
       if (scanner && scanner.isScanning) {
         await scanner.stop();
         scanner.clear();
       }
+      isProcessingQR = false;
 
       document.getElementById("startBtn").hidden = false;
       document.getElementById("stopBtn").hidden = true;
